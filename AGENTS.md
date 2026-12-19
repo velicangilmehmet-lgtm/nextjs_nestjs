@@ -31,6 +31,19 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
+## Project conventions
+
+- Stack: NestJS 12 (ESM), TypeORM, PostgreSQL (`pg`), Zod via `StandardSchemaValidationPipe`, Vitest, oxlint.
+- Configuration comes from `.env` through `@nestjs/config`: `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `DB_SCHEMA`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`. Copy new variables to `.env.example` too. Never commit `.env` or real secrets.
+- Database: PostgreSQL `book_crud`, schema `public`. TypeORM has `synchronize: false`, so schema changes must be made in `book_crud.sql` and in the matching entity.
+- Entities: `src/books/book.entity.ts` maps `public.books` (`id`, `bookname`, `bookdescription`); `src/auth/user.entity.ts` maps the existing `public.users` table (`id uuid`, `username`, unique `password`). Keep column names and types aligned with the DDL.
+- Validation: define Zod schemas in `dto/*.dto.ts` and use `@Body({ schema })` / `@Param('id', { schema })` with the global `StandardSchemaValidationPipe`. Do not add `class-validator`.
+- Auth: `src/auth/auth.module.ts` owns JWT auth. Public endpoints are `POST /auth/register` and `POST /auth/login` (`{ username, password }`); they return `{ access_token, token_type, user }`. `GET /auth/me` and `/books` endpoints require `Authorization: Bearer <token>` via `JwtAuthGuard`. Use `@CurrentUser()` to read the payload (`sub` is the user UUID). Passwords are hashed and verified with `bcryptjs`, compatible with existing `$2b$` hashes.
+- Modules: follow the existing layout `*.module.ts`, `*.controller.ts`, `*.service.ts`, entity, and `dto/` schemas. Register new modules in `src/app.module.ts`, import sibling files with a `.js` extension, and import `AuthModule` when a module needs `JwtAuthGuard`/`JwtService`.
+- Tests: unit tests as `*.spec.ts` beside the code with mocked repositories/services (`vi.fn()`); e2e tests in `test/` use supertest. For protected endpoints, register/login a user in the test setup and send the bearer token. Run `npm test`, `npm run test:e2e`, `npm run build`, and `npm run lint` after changes.
+- API manual testing: `book_crud.postman_collection.json` contains Auth and Books requests; Login/Register store the token in the `token` collection variable and Create Book stores `bookId`.
+- Development commands: `npm run start:dev`, `npm run start:debug`, `npm run format`.
+
 ## Production data: NestJS Observe
 
 This app reports its traces, errors, logs and metrics to [NestJS Observe](https://observe.nestjs.com) through `ObserveModule` in `src/app.module.ts`. Its key pair comes from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in `.env`, which `npx @nestjs/observe link` writes.
