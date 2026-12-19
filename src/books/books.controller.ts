@@ -8,7 +8,9 @@ import {
   Param,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { BooksService } from './books.service.js';
 import { bookIdSchema } from './dto/book-id.schema.js';
 import {
@@ -22,6 +24,7 @@ import {
 import { Book } from './book.entity.js';
 
 @Controller('books')
+@UseGuards(JwtAuthGuard)
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}
 
